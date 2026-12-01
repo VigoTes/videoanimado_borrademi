@@ -60,5 +60,9 @@ Las v1 (estilo kawaii sticker) se conservan solo para comparar.
 
 ## Estado actual
 
-- Hay pruebas de una sola escena por guion: la **Escena 5 ("¡LÁGRIMAS!", subidón épico)**, con un poco del crescendo previo. Composiciones: v1 `Guion1-Lagrimas` y `Guion2-Lagrimas`; v2 `Guion1-Lagrimas-v2` y `Guion2-Lagrimas-v2` (en `src/guion*/v2/`). Todavía sin audio: el "LÁ" está fijado en el frame 96 (3.2 s).
-- Pendiente: el audio real, las marcas de tiempo (la tabla de los guiones está vacía y hay que proponerlas y confirmarlas con el usuario), que el usuario elija la idea, y el resto de las escenas.
+- Hay **tres ideas**, cada una con su video completo (2:33, con audio) y sincronizado con la canción. Las marcas de tiempo están confirmadas en `src/comun/tiempos.ts` (1.er "LÁ" = 52.35 s, 2.º = 124.40 s; 160 BPM).
+  - Guion 1 (nubecita): `Guion1-Completo`, en `src/guion1-nubecita/v2/`.
+  - Guion 2 (estrellas): `Guion2-Completo`, en `src/guion2-estrellas/v2/`. Render: `out/guion2-completo.mp4`.
+  - Guion 3 (palitos en el cuaderno, `guion-3-palitos-en-el-cuaderno.md`): `Guion3-Completo` y la prueba `Guion3-Lagrimas`, en `src/guion3-palitos/`. Es un dibujo de palitos sobre papel blanco, como si cada dibujo se hubiera fotografiado (`<Hoja>` en `hoja.tsx`), con lápices de colores. Render: `out/guion3-completo.mp4`.
+- El audio está en `public/audio/borrademi.mp3` (ignorado por git; los originales están en la raíz del proyecto).
+- Pendiente: que el usuario vea los videos de los guiones 2 y 3 con sonido, dé su opinión sobre la sincronía y elija una idea.
