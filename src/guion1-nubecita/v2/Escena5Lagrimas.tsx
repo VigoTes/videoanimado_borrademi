@@ -6,6 +6,7 @@ import { ARCOIRIS, TINTA as T } from "./colores";
 import { Copito } from "./Copito";
 import { Nube } from "./Nube";
 import { Pio } from "./Pio";
+import { Roca } from "./piezas";
 
 /**
  * Guion 1 v2 (estética rudimentaria, sin letra): crescendo + "¡LÁGRIMAS!".
@@ -70,6 +71,7 @@ const Mundo: React.FC<{ f: number; sat: number; bajada: number; subida: number; 
         )}
         <path d="M-700 1500 L-700 760 Q 200 640 900 735 Q 1500 660 2600 760 L2600 1500Z" fill="#B5EBC0" stroke={T} strokeWidth={6} />
         <path d="M-700 1500 L-700 830 Q 400 760 960 790 Q 1500 815 2600 770 L2600 1500Z" fill="#7FD98A" stroke={T} strokeWidth={6} />
+        <Roca />
         {/* pasto: rayitas */}
         {Array.from({ length: 40 }).map((_, i) => {
           const x = azar(i + 700) * 2000 - 40, y = 860 + azar(i + 710) * 200;
@@ -116,7 +118,7 @@ const Mundo: React.FC<{ f: number; sat: number; bajada: number; subida: number; 
           return <line key={i} x1={x} y1={y} x2={x - 3} y2={y + 18} stroke={T} strokeWidth={5} strokeLinecap="round" opacity={1 - p * 0.6} />;
         })}
         <Copito f={f} x={COPITO_X} y={SUELO + salto} sx={sx} sy={sy} orejas={orejas} boca={boca} sat={sat} brazoDer={[130, -66]}
-          mira={antes ? [0.1, -0.9] : f < LA + 40 ? [0, -0.6] : [0.7, 0]} />
+          mira={antes ? (f < 50 ? [0.2, -0.8] : [0.7, 0.2]) : f < LA + 40 ? [0, -0.6] : [0.7, 0]} />
         <Pio f={f} x={PIO_X} y={SUELO + salto * 0.9} sx={sx} sy={sy} alaIzq={[-130, -66]} picoAbierto={!antes && f < LA + 30}
           mira={antes ? [-0.6, -0.6] : [-0.7, 0]} />
         {inflar > 0 && (
@@ -167,7 +169,7 @@ export const Guion1LagrimasV2: React.FC = () => {
 
         <g filter="url(#hervir)">
           <g transform={camara}>
-            {f < LA + 28 && <Mundo f={f} sat={0.4} bajada={bajada} subida={subida} elev={elev} />}
+            {f < LA + 28 && <Mundo f={f} sat={0.5} bajada={bajada} subida={subida} elev={elev} />}
             {!antes && (
               <g clipPath={f < LA + 28 ? "url(#onda1v2)" : undefined}>
                 <Mundo f={f} sat={1} bajada={bajada} subida={subida} elev={elev} />
