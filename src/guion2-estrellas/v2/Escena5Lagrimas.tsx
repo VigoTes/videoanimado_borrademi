@@ -52,8 +52,8 @@ export const Guion2LagrimasV2: React.FC = () => {
   const bajada = 1150 * elev, subida = 300 * elev;
 
   const vibra = antes ? tw(f, [30, 95], [0, 5]) * Math.sin(f * 2.1) : 0;
-  const brillo = antes ? tw(f, [0, LA], [0.45, 1.5]) : tw(f, [LA, LA + 40], [1.5, 0.35]);
-  const rayos = antes ? tw(f, [40, 94], [0, 1]) : 0;
+  const brillo = antes ? tw(f, [0, LA], [1.0, 1.5]) : tw(f, [LA, LA + 40], [1.5, 0.35]);
+  const rayos = antes ? tw(f, [0, 94], [0.3, 1]) : 0;
 
   const anticip = antes ? tw(f, [84, 94], [0, 1]) : 0;
   const pataCorcho = antes ? tw(f, [78, 90], [0, 1]) : tw(f, [LA, LA + 10], [1, 0]);
@@ -192,7 +192,7 @@ export const Guion2LagrimasV2: React.FC = () => {
                   mira={antes ? [-0.6, 0.5] : miraArriba} />
                 <Frasco f={f} x={FRASCO[0] + vibra} y={FRASCO[1] + salto * 0.9} brillo={brillo} rayos={rayos} corcho={antes} />
                 <Mochi f={f} x={MOCHI_X} y={SUELO + salto} sx={sx} sy={sy} animo={animo} brazoDer={brazoMochi}
-                  boca={antes ? "linea" : f < LA + 26 ? "o" : "abierta"} sat={0.4 + 0.6 * color} bri={0.75 + 0.25 * color}
+                  boca={antes ? "linea" : f < LA + 26 ? "o" : "abierta"} sat={0.5 + 0.5 * color} bri={0.85 + 0.15 * color} rubor={0.5}
                   mira={antes ? [0.6, 0.5] : f < LA + 50 ? miraArriba : [0.7, -0.2]} />
               </g>
             </g>
