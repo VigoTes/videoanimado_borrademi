@@ -4,4 +4,3 @@ out/
 *.log
 
 # audio (pesado; los originales están en la raíz del proyecto)
-*.mp3
