@@ -7,6 +7,9 @@ import { E5 } from "./Escena5Lagrimas";
 import { circuloMano, Garabato, GRAFITO, Hoja, LAPICES, PAPEL, Trazo } from "./hoja";
 import { LapizMano, ojoDe, Palito, type PoseP } from "./palitos";
 import {
+  Arcoiris, Avion, Chorrito, DibujitosMargen, Garabatito, Gusanito, Mano, Papeleria, PasePagina, pathCorazon, puntoCorazon, Regadera, Taza,
+} from "./extras";
+import {
   Arbolito, COLORES, Corazon, ESC, Exclama, Flor, Goma, NubeLapiz, Pajaro, Polvo, Sol, Suelo, SUELO, tiempoDibujo,
 } from "./piezas";
 
@@ -42,43 +45,85 @@ const Lagrima: React.FC<{ de: P2; a: P2; p: number; semilla: number }> = ({ de, 
 const Mancha: React.FC<{ x: number; r: number; i: number }> = ({ x, r, i }) =>
   r > 0 ? <path d={circuloMano(x, SUELO + 6, r, 300 + i, 0.05)} fill={LAPICES.azul} fillOpacity={0.22} stroke={LAPICES.azul} strokeOpacity={0.5} strokeWidth={3} /> : null;
 
+/** Cortes de cámara de la hoja: primeros planos centrados en un punto. */
+type PlanoH = { zoom: number; foco?: P2 };
+const cortesH = (t: number, lista: [number, PlanoH][]): PlanoH => {
+  let p = lista[0][1];
+  for (const [t0, pl] of lista) if (t >= t0) p = pl;
+  return p;
+};
+const camaraH = (pl: PlanoH) => (pl.foco ? { zoom: pl.zoom, centro: pl.foco, aPantalla: [960, 540] as P2 } : { zoom: pl.zoom });
+
 /* ─────────── Escenas 0–3 (0 → 40.4): intro, "borra de mí", "cuida de mí", "siembra por mí" ─────────── */
 const Inicio: React.FC<{ t: number; dibujo: number }> = ({ t, dibujo }) => {
-  // Rayita: entra saltando, se acerca a borrar, se sienta, siembra y va a la escalera
-  const clavesR: [number, number][] = [[4.4, 2100], [7.0, 1150], [9.2, 1150], [10.0, 960], [16.4, 960], [28.0, 960], [28.8, 700], [30.6, 700], [31.4, 980], [33.0, 980], [33.7, 1060], [38.2, 1060], [39.6, 1150]];
+  // Rayita: entra saltando, borra, se sienta, siembra, riega y va a la escalera
+  const clavesR: [number, number][] = [[4.4, 2100], [7.0, 1150], [9.2, 1150], [10.0, 960], [16.4, 960], [28.0, 960], [28.8, 700], [30.6, 700], [31.4, 980], [33.0, 980], [33.4, 1120], [38.2, 1120], [39.6, 1150]];
   const rx = ruta(t, clavesR);
   const ry = SUELO + saltitos(t, clavesR, t < 7 ? 50 : 22);
   const sentada = t >= 16.8 && t < 28.0;
-  const borrando = t >= 10.2 && t < 14.5;
+  const borrando = t >= 10.2 && t < 14.6;
+  const fuerte = t >= 12.0;
+  const sopla = t >= 14.7 && t < 15.4;
   const dibujaBufanda = t >= 17 && t < 21.2;
+  const dibujaTaza = t >= 25.6 && t < 26.4;
   const sembrando = (t >= 28.8 && t < 30.6) || (t >= 31.4 && t < 33.0);
-  const nudo = t < 10.2 ? tw(t, [2.8, 4.3], [0, 1]) : tw(t, [10.2, 14.5], [1, 0.45]);
-  const nudoPos: P2 = [840, SUELO - 330];
+  const riega = t >= 33.7 && t < 35.4;
+  // el nudo: se dibuja, resiste el primer intento (se escapa y vuelve a crecer) y luego cede
+  const nudo = t < 10.2 ? tw(t, [2.8, 4.3], [0, 1]) : t < 11.4 ? tw(t, [10.2, 11.4], [1, 0.75]) : t < 12.0 ? tw(t, [11.4, 12.0], [0.75, 1]) : tw(t, [12.0, 14.6], [1, 0.45]);
+  const esquiva = t >= 11.4 && t < 12.0 ? Math.sin(((t - 11.4) / 0.6) * Math.PI) * 70 : 0;
+  const nudoPos: P2 = [840 + esquiva, SUELO - 330];
 
   const rayita: PoseP = {
-    x: rx, y: ry, s: ESC, sentado: sentada, cara: t >= 7.2 && t < 8.8 ? "asombro" : "feliz", ojos: ojosDe(t, 21),
-    mira: t < 7.2 ? [-0.8, 0] : t < 10.2 ? [-0.7, -0.7] : borrando ? [-0.8, -0.5] : [-0.9, 0.2],
-    brazoI: borrando ? [-110 + 16 * Math.sin(t * 18), 15] : dibujaBufanda ? [-100 + 8 * Math.sin(t * 10), 5] : t >= 21.9 && t < 28 ? [-95, 15] : sembrando ? [-20, -10] : [-25, 15],
+    x: rx, y: ry, s: ESC, sentado: sentada, ojos: ojosDe(t, 21),
+    cara: (t >= 7.2 && t < 8.8) || (t >= 11.4 && t < 12.2) || sopla ? "asombro" : "feliz",
+    mira: t < 7.2 ? [-0.8, 0] : t < 10.2 ? [-0.7, -0.7] : borrando || sopla ? [-0.8, -0.5] : riega ? [-0.8, 0.8] : [-0.9, 0.2],
+    brazoI: borrando ? [-110 + (fuerte ? 22 : 14) * Math.sin(t * (fuerte ? 30 : 18)), 15] : dibujaBufanda ? [-100 + 8 * Math.sin(t * 10), 5] : dibujaTaza ? [-80 + 8 * Math.sin(t * 12), 20]
+      : t >= 21.9 && t < 25.6 ? [-95, 15] : sembrando ? [-20, -10] : riega ? [-60, 10] : [-25, 15],
     brazoD: t >= 38.6 ? [118, -8] : [25, -10],
-    torso: sembrando ? (rx < 830 ? -40 : 40) : 0, cabeza: sembrando ? (rx < 830 ? -15 : 15) : 0,
+    torso: sembrando ? (rx < 830 ? -40 : 40) : riega ? -10 : 0, cabeza: sembrando ? (rx < 830 ? -15 : 15) : 0,
     rubor: t > 21.9 && t < 28 ? 0.5 : 0,
   };
-  const enManoI = borrando || (t > 9.0 && t < 10.2) ? <Goma rot={-30} /> : dibujaBufanda || sembrando ? <LapizMano rot={-140} /> : undefined;
+  const enManoI = borrando || (t > 9.0 && t < 10.2) ? <Goma rot={-30} /> : dibujaBufanda || sembrando || dibujaTaza ? <LapizMano rot={-140} />
+    : riega || (t >= 33.0 && t < 33.7) ? <Regadera rot={-10} /> : undefined;
 
-  const llora = t >= 22.3 && t < 27.6;
+  const llora = t >= 22.3 && t < 26.2;
+  const conTaza = t >= 26.4 && t < 28.2;
   const palo: PoseP = {
     x: 830, y: SUELO, s: ESC, sentado: true, torso: 6, ojos: ojosDe(t, 11),
-    cabeza: t >= 12.5 && t < 22 ? -5 : 18,
-    cara: t < 35 ? "triste" : "neutro",
-    mira: t < 12.5 ? [0, 0.7] : t < 16.4 ? [0.5, -0.6] : t < 22 ? [0.8, 0.2] : t < 28 ? [0, 0.6] : t < 38 ? [rx < 830 ? -0.6 : 0.6, 0.6] : [0.8, -0.3],
+    cabeza: t >= 12.5 && t < 22 ? -5 : conTaza ? 4 : 18,
+    cara: t < 35 ? (conTaza ? "neutro" : "triste") : "neutro",
+    mira: t < 12.5 ? [0, 0.7] : t < 16.4 ? [0.5, -0.6] : t < 22 ? [0.8, 0.2] : conTaza ? [0.6, 0.5] : t < 28 ? [0, 0.6] : t < 38 ? [rx < 830 ? -0.6 : 0.6, 0.6] : [0.8, -0.3],
     pelos: tw(t, [33.7, 36], [0, 0.3]), bufanda: tw(t, [17, 21], [0, 1], easeIn),
-    brazoI: [-15, 10], brazoD: [20, 10], rubor: t > 17 && t < 22 ? 0.4 : 0,
+    brazoI: [-15, 10], brazoD: conTaza ? [70, -30] : [20, 10], rubor: (t > 17 && t < 22) || conTaza ? 0.5 : 0,
   };
   const ojoI = ojoDe(palo, -1), ojoD = ojoDe(palo, 1);
   const manchaR = (x: number, inicio: number) => tw(t, [inicio, inicio + 1.6], [0, 26], easeOut) * (x > 0 ? 1 : 0);
 
+  // Garabatito: nace de un pedacito del nudo y ya no se separa de ellos
+  const nace = tw(t, [15.0, 15.8], [0, 1], easeIn);
+  const clavesG: [number, number][] = [[15.8, 740], [26.0, 740], [26.6, 790], [28.0, 790], [28.8, 610], [30.6, 610], [31.4, 890], [33.0, 890], [33.6, 920], [38.2, 920], [39.2, 750]];
+  const gx = t < 15.8 ? nudoPos[0] + (740 - nudoPos[0]) * nace : ruta(t, clavesG);
+  const gy = t < 15.8 ? nudoPos[1] + (SUELO - nudoPos[1]) * nace : SUELO;
+  const gSalto = saltitos(t, clavesG, 30, 3) * -1 + (t >= 34.5 && t < 35.5 ? Math.abs(Math.sin((t - 34.5) * Math.PI * 2)) * 40 : 0);
+  const gCara = t < 16.0 ? "dormido" : (t >= 22.3 && t < 26.2) ? "asombro" : t >= 26.6 && t < 28 ? "dormido" : "feliz";
+  const gMira = t < 22 ? 0.6 : t < 26.2 ? 0.3 : sembrando ? (rx < gx ? -1 : 1) : 0.5;
+
+  // la mano del dibujante: dibuja el suelo, el sol y lo tacha, y se va
+  const manoP: P2 | null = t < 0.2 ? null : t < 1.6 ? [-40 + 2020 * tw(t, [0.2, 1.6], [0, 1], easeInOut), SUELO] : t < 2.6 ? [1650 + Math.cos(t * 6.3) * 62, 180 + Math.sin(t * 6.3) * 62]
+    : t < 3.6 ? [1600 + ((t * 7) % 1) * 120, 240 - ((t * 7) % 1) * 140] : t < 4.3 ? [1700 + tw(t, [3.6, 4.3], [0, 1], easeIn) * 900, 260 + tw(t, [3.6, 4.3], [0, 1], easeIn) * 900] : null;
+
+  const plano = cortesH(t, [
+    [0, { zoom: tw(t, [0, 6], [1.06, 1]) }],
+    [10.2, { zoom: 1.6, foco: [880, 560] }], [15.0, { zoom: 1 }],
+    [17.0, { zoom: 1.8, foco: [860, 650] }], [21.2, { zoom: 1 }],
+    [25.6, { zoom: 1.7, foco: [880, 700] }], [28.2, { zoom: 1 }],
+    [33.6, { zoom: 1.5, foco: [1010, 700] }], [35.6, { zoom: 1 }],
+  ]);
+
   return (
-    <Hoja dibujo={dibujo} luz={0.95} zoom={tw(t, [0, 6], [1.06, 1])}>
+    <Hoja dibujo={dibujo} luz={0.95} {...camaraH(plano)}>
+      <Papeleria />
+      <DibujitosMargen t={t} vida={0} />
       <Suelo p={tw(t, [0.2, 1.6], [0, 1], easeInOut)} />
       <Arbolito p={tw(t, [1.2, 2.6], [0, 1])} />
       <Sol color={0} t={t} dibujado={tw(t, [1.6, 2.6], [0, 1])} tachado={tw(t, [2.6, 3.6], [0, 1])} />
@@ -88,17 +133,30 @@ const Inicio: React.FC<{ t: number; dibujo: number }> = ({ t, dibujo }) => {
       {[700, 980].map((x, i) => t >= (i ? 32.0 : 29.6) && t < 34 && [0, 1, 2].map((k) => <circle key={x + k} cx={x - 12 + k * 12} cy={SUELO - 6} r={3.5} fill={GRAFITO} />))}
       <Flor x={700} tallo={tw(t, [33.9, 36.5], [0, 120], easeOutBack)} abre={0} color="rojo" semilla={10} t={t} />
       <Flor x={980} tallo={tw(t, [34.3, 37], [0, 100], easeOutBack)} abre={0} color="azul" semilla={20} t={t} />
+      <Gusanito x={1300} t={t} asoma={t < 39.2 ? tw(t, [35.6, 36.2], [0, 1], easeOutBack) : tw(t, [39.2, 39.8], [1, 0])} mira={-1} />
+      {t >= 28.2 && <Taza x={900} y={SUELO} t={t} s={0.9} />}
       {t >= 2.4 && <g opacity={t < 2.8 ? 0.5 : 1}><Palito {...palo} semilla={1} /></g>}
       {t >= 2.8 && <Garabato x={nudoPos[0]} y={nudoPos[1]} r={85} semilla={5} giro={t * 25} quedan={nudo} fantasma={t >= 10.2} />}
-      <Polvo x={nudoPos[0]} y={nudoPos[1]} t={t} activo={borrando ? 1 : t >= 14.5 ? tw(t, [14.5, 15.5], [1, 0]) : 0} />
+      <Polvo x={nudoPos[0]} y={nudoPos[1]} t={t} activo={borrando ? 1 : 0} />
+      {/* sopla las migas de goma */}
+      {sopla && [0, 1, 2, 3].map((k) => {
+        const ph = ((t * 3 + k / 4) % 1);
+        const x = 900 + ph * -260, y = 600 - k * 18 + Math.sin(ph * 9 + k) * 10;
+        return <g key={k}><Trazo d={`M${x} ${y} q-14 -8 -28 0 t-28 0`} w={3.5} op={0.8} /><circle cx={x - 70} cy={y + 10} r={4} fill="#9A9A9A" /></g>;
+      })}
+      {t >= 15.0 && <Garabatito x={gx} y={gy} t={t} s={1.6} cara={gCara} salto={gSalto} mira={gMira} />}
       {t >= 4.4 && <Palito {...rayita} rayita semilla={2} enManoI={enManoI} enMano={t >= 38.6 ? <LapizMano rot={-130} /> : undefined} />}
+      {(dibujaTaza || conTaza) && <Taza x={915} y={790} t={t} p={tw(t, [25.6, 26.4], [0, 1])} s={1.2} />}
+      {riega && <Chorrito de={[rx - 190, 600]} a={[980, SUELO - 10]} t={t} />}
       {t >= 7.2 && t < 8.8 && <Exclama x={rx + 70} y={ry - 430} s={1.3} />}
+      {t >= 11.4 && t < 12.2 && <Exclama x={rx + 70} y={ry - 430} s={1.1} />}
       {/* lágrimas: saltan en arco y corren la tinta del suelo */}
-      {llora && Array.from({ length: 5 }).map((_, k) => {
+      {llora && Array.from({ length: 4 }).map((_, k) => {
         const t0 = 22.3 + k * 1.0;
         const izq = k % 2 === 0;
         return <Lagrima key={k} de={izq ? ojoI : ojoD} a={[izq ? 700 : 980, SUELO]} p={(t - t0) / 0.9} semilla={600 + k} />;
       })}
+      {manoP && <Mano punta={manoP} />}
     </Hoja>
   );
 };
@@ -115,35 +173,51 @@ const Vuelo: React.FC<{ t: number; dibujo: number }> = ({ t, dibujo }) => {
   const saltoB = tw(t, [72.4, 73.2], [0, 1], easeInOut);
   const pivote: P2 = [1340, 150];
   const vaiven = enColumpio ? 22 * Math.sin((t - 68.6) * 2.6) * tw(t, [68.6, 69.4], [0, 1]) : 0;
-  const yVuelo = 620 + bob;
+  // avión de papel: la mano lo lanza, los lleva hasta la nube y se va
+  const avionLlega = tw(t, [59.4, 60.0], [0, 1], easeOut);
+  const avionSeVa = tw(t, [64.0, 65.0], [0, 1], easeIn);
+  const enAvion = t < 64.0;
+  const avion: P2 = [2200 + (900 - 2200) * avionLlega - 1600 * avionSeVa, 690 + bob - 200 * avionSeVa];
+  // tobogán final: Rayita dibuja una rampa y bajan por ella hasta salir de la hoja
+  const rampa = tw(t, [73.3, 73.9], [0, 1]);
+  const baja = tw(t, [74.0, 75.5], [0, 1], easeIn);
+  const curva = (u: number): P2 => [(1 - u) * (1 - u) * 1150 + 2 * (1 - u) * u * 1500 + u * u * 2150, (1 - u) * (1 - u) * 640 + 2 * (1 - u) * u * 600 + u * u * 1120];
+  const yVuelo = enAvion ? 650 + bob : 620 + bob;
   const ySentado = 665;
   let paloX = 800, paloY = yVuelo + (ySentado - yVuelo) * posa;
   if (t >= 68 && t < 68.6) { paloX = 800 + (1340 - 800) * saltoA; paloY = ySentado - 160 * Math.sin(Math.PI * saltoA) + (560 - ySentado) * saltoA; }
   if (t >= 72.4) { paloX = 1340 + (790 - 1340) * saltoB; paloY = 560 - 180 * Math.sin(Math.PI * saltoB) + (ySentado - 560) * saltoB; }
+  if (baja > 0) { const q = curva(baja); paloX = q[0]; paloY = q[1] - 30; }
   const sentadoP = posa > 0.6 && !(t >= 68 && t < 68.6) && !(t >= 72.4 && t < 73.2);
   const dibujando = (t >= 61 && t < 64) || (t >= 65 && t < 68) || (t >= 69 && t < 71);
   const objetivo: P2 = t < 64 ? [nube[0] - 200 + 400 * tw(t, [61, 64], [0, 1]), nube[1] - 60] : t < 68 ? [1340, 300] : [700, 380];
 
   const rayY = yVuelo - 10 + (ySentado - yVuelo + 10) * posa;
+  const rq = baja > 0 ? curva(Math.max(0, baja - 0.12)) : null;
   const rayita: PoseP = {
-    x: 1000, y: rayY, s: ESC, sentado: posa > 0.6, cara: "feliz", ojos: ojosDe(t, 21), mira: dibujando ? [objetivo[0] > 1000 ? 0.7 : -0.7, -0.4] : [-0.8, 0],
+    x: rq ? rq[0] : 1000, y: rq ? rq[1] - 30 : rayY, s: ESC, sentado: posa > 0.6 || enAvion, cara: "feliz", ojos: ojosDe(t, 21), mira: dibujando ? [objetivo[0] > 1000 ? 0.7 : -0.7, -0.4] : [-0.8, 0],
     brazoI: dibujando && objetivo[0] < 1000 ? [-120 + 10 * Math.sin(t * 9), -10] : [-60, 10],
     brazoD: dibujando && objetivo[0] >= 1000 ? [140 + 10 * Math.sin(t * 9), -10] : [40, 10],
-    piernaI: posa < 0.6 ? [-25, 35] : undefined, piernaD: posa < 0.6 ? [20, 25] : undefined,
-    rubor: t > 73 ? 0.6 : 0.3, florPelo: 0,
+    piernaI: posa < 0.6 && !enAvion ? [-25, 35] : undefined, piernaD: posa < 0.6 && !enAvion ? [20, 25] : undefined,
+    rubor: t > 73 ? 0.6 : 0.3, florPelo: 0, torso: baja > 0 ? -25 : 0,
   };
   const palo: PoseP = {
-    x: paloX, y: paloY, s: ESC, sentado: sentadoP || enColumpio, cara: t >= 68 && t < 73.2 ? "grito" : "feliz", ojos: ojosDe(t, 11),
+    x: paloX, y: paloY, s: ESC, sentado: sentadoP || enColumpio || enAvion, cara: (t >= 68 && t < 73.2) || baja > 0 ? "grito" : "feliz", ojos: ojosDe(t, 11), torso: baja > 0 ? -25 : 0,
     mira: enColumpio ? [-0.6, -0.2] : [0.8, -0.2], pelos: 1, bufanda: 1,
     brazoI: enColumpio ? [-160, 0] : posa < 0.6 ? [-120, -10] : [-30, 10], brazoD: enColumpio ? [160, 0] : posa < 0.6 ? [80, -10] : [40, 10],
-    piernaI: posa < 0.6 ? [-20, 30] : undefined, piernaD: posa < 0.6 ? [15, 25] : undefined,
+    piernaI: posa < 0.6 && !enAvion ? [-20, 30] : undefined, piernaD: posa < 0.6 && !enAvion ? [15, 25] : undefined,
     rubor: t > 73 ? 0.6 : 0,
   };
+  // Garabatito va con ellos a todas partes
+  const gq = baja > 0 ? curva(Math.max(0, baja - 0.22)) : null;
+  const gPos: P2 = gq ? [gq[0], gq[1] - 10] : enAvion ? [1110, yVuelo + 20] : [1120, ySentado - 10 + (posa < 1 ? (1 - posa) * -40 : 0)];
+  const gSalto = !enAvion && !gq && t > 65 && t < 72.4 ? Math.abs(Math.sin(t * Math.PI * 1.6)) * 40 : 0;
+  const manoAvion = t < 59.9 ? tw(t, [59.15, 59.5], [0, 1], easeOut) * (1 - tw(t, [59.5, 59.9], [0, 1], easeIn)) : 0;
   const corazon = tw(t, [71, 72.4], [0.5, 1.7], easeOutBack);
   const corazonPos: P2 = [640, 330 + Math.sin(t * 1.8) * 12 - tw(t, [71, 76], [0, 40])];
 
   return (
-    <Hoja dibujo={dibujo}>
+    <Hoja dibujo={dibujo} encima={<PasePagina p={tw(t, [75.6, 76.4], [0, 1], easeInOut)} />}>
       {/* borde del cuaderno con su espiral, que se va quedando atrás */}
       {(() => {
         const bx = 240 - s * 1.3;
@@ -187,8 +261,13 @@ const Vuelo: React.FC<{ t: number; dibujo: number }> = ({ t, dibujo }) => {
           {t >= 70 && <Corazon x={corazonPos[0]} y={corazonPos[1]} s={corazon * 2.2} c="rojo" relleno={t >= 71} />}
         </g>
       )}
+      {avionSeVa < 1 && t >= 59.4 && <Avion x={avion[0]} y={avion[1]} s={1.3} rot={-4 + Math.sin(t * 2) * 3 - 10 * avionSeVa} />}
+      {rampa > 0 && <Trazo d={`M1150 640 Q1500 600 2150 1120`} w={6} dash={rampa} />}
+      {rampa > 0 && <Trazo d={`M1150 668 Q1500 628 2150 1148`} w={4} dash={rampa} />}
+      <Garabatito x={gPos[0]} y={gPos[1]} t={t} s={1.6} cara={gq ? "asombro" : "feliz"} salto={gSalto} mira={-0.6} />
       {!enColumpio && <Palito {...palo} semilla={1} />}
       <Palito {...rayita} rayita semilla={2} enManoI={dibujando && objetivo[0] < 1000 ? <LapizMano rot={-110} /> : undefined} enMano={dibujando && objetivo[0] >= 1000 ? <LapizMano rot={-200} /> : undefined} />
+      {manoAvion > 0 && <Mano punta={[1700 + 300 * (1 - manoAvion), 420 + 200 * (1 - manoAvion)]} lapiz={false} />}
       {/* rayitas de viento */}
       {[0, 1, 2].map((k) => {
         const x = 1700 - ((s * 2 + k * 600) % 1900);
@@ -200,8 +279,11 @@ const Vuelo: React.FC<{ t: number; dibujo: number }> = ({ t, dibujo }) => {
 
 /* ─────────── El jardín (escenas 7, 8 y 9) ─────────── */
 const FLORES_FIJAS = [120, 470, 640, 1420, 1600, 1800];
-const Jardin: React.FC<{ t: number; jardin: number; baila?: number; salta?: number }> = ({ t, jardin, baila = 0, salta = 0 }) => (
+const Jardin: React.FC<{ t: number; jardin: number; baila?: number; salta?: number; arcoiris?: number; margen?: number }> = ({ t, jardin, baila = 0, salta = 0, arcoiris = 0, margen = 0 }) => (
   <g>
+    <Papeleria />
+    <DibujitosMargen t={t} vida={1} salta={margen} />
+    <Arcoiris cx={960} cy={640} r={620} p={arcoiris} />
     <Suelo />
     <Arbolito color x={300} />
     <Sol color={1} t={t} salta={salta} />
@@ -243,32 +325,55 @@ const SegundaParte: React.FC<{ t: number; dibujo: number; tr: number }> = ({ t, 
   const siembra = t >= 99.5 && t < 103.5;
   const manos = t >= 112.4;
   const jardin = tw(t, [105.9, 110.5], [0, 1]);
-  const pareja = t >= 94.2 && t < 99.3;
+  const pareja = t >= 97.4 && t < 99.3;
+  const pintaArco = t >= 94.4 && t < 97.4;
+  const arco = tw(t, [94.4, 97.4], [0, 1]);
+  // la mano del dibujante les dibuja un corazón gigante alrededor
+  const corazonP = tw(t, [113.0, 116.4], [0, 1], easeInOut);
+  const manoCorazon = t >= 112.6 && t < 117.2;
+  const abrazo = tw(t, [117.2, 118.2], [0, 1], easeInOut);
+  // Garabatito: ayuda a borrar saltando sobre el garabato, juega entre las flores y termina sobre el corazón
+  const clavesG: [number, number][] = [[76.4, 1210], [82.2, 1210], [82.6, 1150], [86.0, 1150], [86.4, 1210], [110.4, 1210], [111.4, 1420], [112.4, 1300], [117.6, 1300], [118.4, 965]];
+  const gx = ruta(t, clavesG);
+  const sobreCorazon = t >= 118.4;
+  const gy = sobreCorazon ? 470 : SUELO;
+  const gSalto = t >= 82.6 && t < 86 ? Math.abs(Math.sin((t - 82.6) * Math.PI * 1.8)) * 300
+    : sobreCorazon ? Math.abs(Math.sin(t * Math.PI * 1.33)) * 30 : t > 117.6 && t < 118.4 ? Math.sin(((t - 117.6) / 0.8) * Math.PI) * 330 : -saltitos(t, clavesG, 30, 3);
+  const manoPunta: P2 = t < 113.0 ? [1900 - 700 * tw(t, [112.6, 113.0], [0, 1], easeOut), 700] : t < 116.4 ? puntoCorazon(corazonP, 965, 560, 20) : [1300 + 900 * tw(t, [116.4, 117.2], [0, 1], easeIn), 460 + 700 * tw(t, [116.4, 117.2], [0, 1], easeIn)];
+  const plano = cortesH(t, [
+    [76.4, { zoom: 1 }], [82.4, { zoom: 1.5, foco: [1060, 540] }], [86.0, { zoom: 1 }],
+    [88.8, { zoom: 1.8, foco: [1090, 440] }], [92.2, { zoom: 1 }], [94.4, { zoom: 0.92 }], [97.4, { zoom: 1 }],
+    [113.0, { zoom: 0.95 }], [117.2, { zoom: 1.3, foco: [965, 600] }],
+  ]);
+  const extraZoom = t >= 121.6 ? tw(tr, [121.6, 124.4], [1, 1.06]) : 1;
 
   const palo: PoseP = {
     x: px, y: (t < 77.2 ? yCae : SUELO) + rie + saltitos(t, clavesP, 18), s: ESC, sy: squash, sx: 2 - squash, bufanda: 1, pelos: 1, ojos: ojosDe(t, 11),
     cara: t >= 80 && t < 82.2 ? "asombro" : borra ? "neutro" : "feliz", rubor: pareja ? 0.6 : 0.3,
     mira: t < 80 ? [0.4, -0.2] : borra || dibujaFlor ? [0.6, -0.8] : manos && t >= 118.2 ? [0, 0.1] : [0.8, 0],
-    brazoD: borra ? [154 + 12 * Math.sin(t * 18), 0] : dibujaFlor ? [150 + 6 * Math.sin(t * 10), -5] : manos ? [80, -10] : siembra ? [20, -10] : [25, -10],
+    brazoD: borra ? [154 + 12 * Math.sin(t * 18), 0] : dibujaFlor ? [150 + 6 * Math.sin(t * 10), -5] : pintaArco ? [140 + 30 * Math.sin(t * 2), -10] : manos ? [80 + 20 * abrazo, -10 - 40 * abrazo] : siembra ? [20, -10] : [25, -10],
     brazoI: t < 77.2 ? [-150, 0] : [-25, 15],
-    torso: siembra ? -40 : manos && t >= 121.4 ? -4 : 0, cabeza: siembra ? -15 : pareja ? 12 : 0,
+    torso: siembra ? -40 : 8 * abrazo, cabeza: siembra ? -15 : pareja || abrazo > 0 ? 12 : 0,
   };
   const rayita: PoseP = {
     x: 1080, y: (t < 77.2 ? yCae + 20 : SUELO) + rie, s: ESC, sy: squash, sx: 2 - squash, ojos: ojosDe(t, 21),
     cara: t >= 78.6 && t < 86 ? "triste" : "feliz", rubor: pareja ? 1 : dibujaFlor ? 0.5 : 0.2,
     mira: t >= 78.6 && t < 82.2 ? [0, -0.8] : manos && t >= 118.2 ? [0, 0.1] : [-0.8, 0],
     cabeza: t >= 78.6 && t < 86 ? 12 : pareja ? -12 : 0,
-    brazoI: manos ? [-75, 5] : t < 77.2 ? [-150, 0] : [-25, 15], brazoD: t < 77.2 ? [150, 0] : [25, -10],
-    torso: siembra ? 40 : 0, florPelo: tw(t, [89.2, 92.2], [0, 1], easeOutBack),
+    brazoI: manos ? [-75 - 20 * abrazo, 5 + 40 * abrazo] : t < 77.2 ? [-150, 0] : [-25, 15], brazoD: t < 77.2 ? [150, 0] : [25, -10],
+    torso: siembra ? 40 : -8 * abrazo, florPelo: tw(t, [89.2, 92.2], [0, 1], easeOutBack),
   };
   const hueco = (t >= 79.4 && t < 82.4) || borra;
 
   return (
-    <Hoja dibujo={dibujo} zoom={t >= 121.6 ? tw(tr, [121.6, 124.4], [1, 1.06]) : 1} centro={[960, 600]}>
-      <Jardin t={t} jardin={jardin} />
+    <Hoja dibujo={dibujo} {...(() => { const c = camaraH(plano); return { ...c, zoom: c.zoom * extraZoom, centro: c.centro ?? [960, 600] as P2 }; })()}>
+      <Jardin t={t} jardin={jardin} arcoiris={arco} />
+      {corazonP > 0 && <path d={pathCorazon(965, 560, 20)} fill={corazonP >= 1 ? "url(#lapiz-rosa)" : "none"} fillOpacity={0.5} stroke={GRAFITO} strokeWidth={6}
+        pathLength={1} strokeDasharray="1 1" strokeDashoffset={1 - corazonP} />}
+      <Gusanito x={1450} t={t} asoma={tw(t, [103.5, 104.1], [0, 1], easeOutBack)} mira={t >= 105.9 && t < 108 ? 0 : -1} />
       {/* semillas */}
       {siembra && [600, 720, 1200, 1320, 1500].map((x, i) => t > 99.8 + i * 0.6 && <circle key={x} cx={x} cy={SUELO - 6} r={4} fill={GRAFITO} />)}
-      <Palito {...palo} semilla={1} enMano={borra ? <Goma rot={150} /> : dibujaFlor ? <LapizMano rot={-200} /> : hueco ? <Goma rot={160} s={0.9} /> : undefined} />
+      <Palito {...palo} semilla={1} enMano={borra ? <Goma rot={150} /> : dibujaFlor || pintaArco ? <LapizMano rot={-200} /> : hueco ? <Goma rot={160} s={0.9} /> : undefined} />
       <Palito {...rayita} rayita semilla={2} />
       {/* el garabatito que le cae a Rayita, y Palo se lo borra */}
       {t >= 77 && <Garabato x={1095} y={garabatoY} r={48} semilla={33} giro={t * 40} quedan={t < 82.4 ? 1 : tw(t, [82.4, 86], [1, 0])} />}
@@ -279,7 +384,9 @@ const SegundaParte: React.FC<{ t: number; dibujo: number; tr: number }> = ({ t, 
         const ph = ((t - 94.2 + k * 1.1) % 4.4) / 4.4;
         return <Corazon key={k} x={970 + Math.sin(ph * 8 + k) * 30} y={SUELO - 420 - ph * 300} s={0.9 + k * 0.1} c={k % 2 ? "rosa" : "rojo"} />;
       })}
+      <Garabatito x={gx} y={gy} t={t} s={1.6} salto={gSalto} cara={t >= 105.9 && t < 107 ? "asombro" : "feliz"} mira={-0.5} />
       <FloresJardin t={t} jardin={jardin} />
+      {manoCorazon && <Mano punta={manoPunta} />}
       {manos && <path d={circuloMano((px + 1080) / 2 + 10, SUELO - 175, 12, 900, 0.1)} fill="none" stroke={GRAFITO} strokeWidth={4} />}
     </Hoja>
   );
@@ -307,9 +414,15 @@ const Baile: React.FC<{ t: number; dibujo: number }> = ({ t, dibujo }) => {
     p = { y: SUELO - 15 * salto, brazoI: ola(-1), brazoD: ola(1), piernaI: cruza ? [18, 0] : [-12, 0], piernaD: cruza ? [-18, 0] : [12, 0] };
     r = { y: SUELO - 15 * salto, brazoI: ola(-1), brazoD: ola(1), piernaI: cruza ? [18, 0] : [-12, 0], piernaD: cruza ? [-18, 0] : [12, 0] };
   } else if (seccion === 2) {
-    const gira = b.n % 2 === 1 ? Math.cos(2 * Math.PI * fase) : 1;
-    p = { y: SUELO - 30 * salto, sx: gira, brazoI: [-120, -20], brazoD: [120, 20] };
-    r = { y: SUELO - 30 * salto, sx: gira, brazoI: [-120, -20], brazoD: [120, 20] };
+    // modo flipbook: en cada tiempo se pasa la página y cada hoja tiene una pose distinta
+    const POSES: Partial<PoseP>[] = [
+      { brazoI: [-150, 0], brazoD: [150, 0], piernaI: [-30, 0], piernaD: [30, 0], y: SUELO - 40 },
+      { brazoI: [-60, 30], brazoD: [160, -10], piernaI: [-10, 0], piernaD: [70, -60], torso: -12 },
+      { brazoI: [-170, 0], brazoD: [60, -30], piernaI: [-70, 60], piernaD: [10, 0], torso: 12 },
+      { brazoI: [-120, -60], brazoD: [120, 60], piernaI: [-25, 40], piernaD: [25, -40], y: SUELO - 70 },
+    ];
+    p = POSES[b.n % 4];
+    r = POSES[(b.n + 2) % 4];
   } else {
     const arriba = b.n % 2 === 0;
     p = { x: 830 + 50 * vaiven, y: SUELO - 12 * salto, torso: 8 * vaiven, brazoI: arriba ? [-160, 0] : [-40, 20], brazoD: arriba ? [40, -20] : [160, 0] };
@@ -319,8 +432,11 @@ const Baile: React.FC<{ t: number; dibujo: number }> = ({ t, dibujo }) => {
   const bailaFlor = 0.6 * vaiven;
   const voces = [130.0, 131.0, 136.0, 142.0];
   return (
-    <Hoja dibujo={dibujo} zoom={1 + 0.06 * Math.exp(-pl * 2.5) + 0.012 * golpe} centro={[960, 600]} sacudir={pl < 0.2 ? 14 : 0}>
-      <Jardin t={t} jardin={1} baila={bailaFlor} salta={golpe} />
+    <Hoja dibujo={dibujo} zoom={1 + 0.06 * Math.exp(-pl * 2.5) + 0.012 * golpe} centro={[960, 600]} sacudir={pl < 0.2 ? 14 : 0}
+      encima={seccion === 2 ? <PasePagina p={fase / 0.22} /> : undefined}>
+      <Jardin t={t} jardin={1} baila={bailaFlor} salta={golpe} arcoiris={1} margen={golpe} />
+      <Gusanito x={1450} t={t} asoma={1} baila={vaiven} mira={vaiven} />
+      <Garabatito x={960} y={SUELO} t={t} s={1.6} salto={60 * salto} cara={b.n % 2 ? "feliz" : "asombro"} rot={10 * vaiven} />
       <Palito x={830} s={ESC} bufanda={1} pelos={1} cara={caras[0]} rubor={0.6} mira={[0.5, -0.3]} ojos={ojosDe(t, 11)} {...p} y={p.y ?? SUELO} semilla={1} />
       <Palito x={1090} s={ESC} florPelo={1} cara={caras[1]} rubor={0.6} mira={[-0.5, -0.3]} ojos={ojosDe(t, 21)} {...r} y={r.y ?? SUELO} rayita semilla={2} />
       <FloresJardin t={t} jardin={1} baila={-bailaFlor} />
@@ -334,6 +450,9 @@ const Baile: React.FC<{ t: number; dibujo: number }> = ({ t, dibujo }) => {
         const rot = i * 40 + pl * 300;
         return <Trazo key={i} d={`M${cx} ${cy} l${Math.cos(rot) * 20} ${Math.sin(rot) * 20}`} c={LAPICES[COLORES[i % 6]]} w={8} op={1 - pl / 5} />;
       })}
+      {/* la mano del dibujante marca el compás con el lápiz */}
+      <Mano punta={[1760, 790 - 90 * Math.sin(Math.PI * fase)]} />
+      {fase < 0.12 && <Trazo d="M1720 800 l-20 -10 M1800 800 l20 -10 M1760 815 l0 14" w={4} />}
       {/* un pájaro cruza en cada voz suelta */}
       {voces.map((v, k) => {
         const q = (t - v) / 2.8;
@@ -346,25 +465,22 @@ const Baile: React.FC<{ t: number; dibujo: number }> = ({ t, dibujo }) => {
 /* ─────────── Escena 9 (146 → fin): se aleja, el cuaderno se cierra ─────────── */
 const Final: React.FC<{ t: number; dibujo: number }> = ({ t, dibujo }) => {
   const zoom = tw(t, [146, 149], [1, 0.42], easeInOut);
-  const mano = t < 149.4 ? tw(t, [148.4, 149.4], [0, 1], easeOut) : tw(t, [149.6, 150.4], [1, 0], easeIn);
-  const lapizSuelto = t >= 149.4;
+  // la mano firma la hoja, deja el lápiz y se va
+  const firma = tw(t, [147.4, 148.7], [0, 1]);
+  const zf = zoom * 1.02;
+  const aPant = (q: P2): P2 => [960 + (q[0] - 960) * zf, 540 + (q[1] - 540) * zf];
+  const puntaFirma = aPant([1180 + 430 * firma, 1000 + Math.sin(firma * 40) * 14]);
+  const lapizSuelto = t >= 149.3;
+  const puntaMano: P2 = t < 148.7 ? puntaFirma : t < 149.3 ? [puntaFirma[0] + (1290 - puntaFirma[0]) * tw(t, [148.7, 149.3], [0, 1], easeInOut), puntaFirma[1] + (760 - puntaFirma[1]) * tw(t, [148.7, 149.3], [0, 1], easeInOut)]
+    : [1290 + 1000 * tw(t, [149.3, 150.1], [0, 1], easeIn), 760 + 600 * tw(t, [149.3, 150.1], [0, 1], easeIn)];
+  const manoVisible = t >= 147.2 && t < 150.1;
   const tapa = tw(t, [150.4, 151.4], [0, 1], easeInOut);
   const blanco = tw(t, [151.5, 151.9], [0, 1]);
   const titulo = tw(t, [151.9, 152.5], [0, 1], easeOut);
-  // la mano (de palito, solo el contorno) en coordenadas de pantalla
-  const hx = 2250 - 700 * mano, hy = 1250 - 420 * mano;
   const encima = (
     <g>
       {lapizSuelto && <g transform="translate(1290 760) rotate(-70) scale(1.3)"><LapizMano rot={0} /></g>}
-      {mano > 0 && (
-        <g filter="url(#hervir3)">
-          <Trazo d={`M${hx + 40} ${hy - 40} L${hx + 700} ${hy + 300}`} w={6} />
-          <Trazo d={`M${hx + 10} ${hy + 50} L${hx + 650} ${hy + 400}`} w={6} />
-          <path d={circuloMano(hx, hy, 70, 1200)} fill={PAPEL} stroke={GRAFITO} strokeWidth={6} />
-          {[0, 1, 2, 3].map((k) => <Trazo key={k} d={`M${hx - 40 + k * 10} ${hy - 50 + k * 8} L${hx - 110 + k * 8} ${hy - 110 + k * 30}`} w={6} />)}
-          {!lapizSuelto && <g transform={`translate(${hx - 120} ${hy - 90}) rotate(-70) scale(1.3)`}><LapizMano rot={0} /></g>}
-        </g>
-      )}
+      {manoVisible && <g filter="url(#hervir3)"><Mano punta={puntaMano} lapiz={!lapizSuelto} /></g>}
       {blanco > 0 && <rect width={1920} height={1080} fill={PAPEL} opacity={blanco} />}
       {titulo > 0 && (
         <g opacity={titulo} filter="url(#hervir3)">
@@ -377,7 +493,11 @@ const Final: React.FC<{ t: number; dibujo: number }> = ({ t, dibujo }) => {
   const ola = Math.sin(t * 9) * 25;
   return (
     <Hoja dibujo={dibujo} zoom={zoom} encima={encima}>
-      <Jardin t={t} jardin={1} />
+      <Jardin t={t} jardin={1} arcoiris={1} />
+      <Gusanito x={1450} t={t} asoma={1} mira={0} baila={Math.sin(t * 6) * 0.5} />
+      <Garabatito x={960} y={SUELO} t={t} s={1.6} salto={t > 147.8 ? Math.abs(Math.sin(t * Math.PI * 2)) * 60 : 0} cara="feliz" rot={Math.sin(t * 9) * 12} />
+      <clipPath id="firmaClip"><rect x={1170} y={920} width={460 * firma} height={140} /></clipPath>
+      {firma > 0 && <text x={1180} y={1030} fontFamily={letraTitulo} fontSize={78} fill={GRAFITO} clipPath="url(#firmaClip)">Borra de mí</text>}
       <Palito x={830} y={SUELO} s={ESC} bufanda={1} pelos={1} cara="feliz" rubor={0.6} mira={[0.2, 0.2]} ojos={ojosDe(t, 11)} brazoD={[150 + ola, 10]} brazoI={[-25, 15]} semilla={1} />
       <Palito x={1090} y={SUELO} s={ESC} florPelo={1} cara="feliz" rubor={0.6} mira={[-0.2, 0.2]} ojos={ojosDe(t, 21)} brazoI={[-150 - ola, -10]} brazoD={[25, -10]} rayita semilla={2} />
       <FloresJardin t={t} jardin={1} />

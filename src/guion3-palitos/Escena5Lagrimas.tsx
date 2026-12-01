@@ -5,6 +5,7 @@ import { fr, T } from "../comun/tiempos";
 import { circuloMano, Garabato, GRAFITO, Hoja, LAPICES, Trazo } from "./hoja";
 import { Arbolito, COLORES, ESC, Escalera, Flor, Pajaro, Sol, Suelo, SUELO, tiempoDibujo } from "./piezas";
 import { LapizMano, ojoDe, Palito, type PoseP } from "./palitos";
+import { DibujitosMargen, Garabatito, Gusanito, Papeleria, Taza } from "./extras";
 
 /** Prueba de la escena 5: de "para por fin" (0:44) a 1:00, con la canción. */
 export const DESDE = 44;
@@ -60,14 +61,29 @@ export const E5: React.FC<{ t: number; dibujo: number }> = ({ t, dibujo }) => {
         piernaI: [-12 + 20 * agacha, -30 * agacha], piernaD: [12 - 20 * agacha, 30 * agacha] };
 
   const centro: P2 = [950, 560 + camY];
+  // crescendo: cortes cada vez más rápidos (escalera, caras, Garabatito)
+  const topeEscalera = SUELO - 560 * escalera;
+  const cortes: [number, P2 | null, number][] = [
+    [40.4, null, 1], [44.0, [1365, topeEscalera + 60], 1.7], [45.5, [845, 600], 2.0], [46.75, null, 1], [47.5, [1365, topeEscalera + 40], 1.9],
+    [48.1, [1150, 450], 2.0], [48.5, [760, SUELO - 40], 2.3], [48.8, null, 1],
+  ];
+  let corte: [number, P2 | null, number] = cortes[0];
+  for (const c of cortes) if (t >= c[0]) corte = c;
+  const primerPlano = !despues && t < T.mas1 && corte[1] !== null;
+  // Garabatito: salta emocionado, y en el LÁ se agarra del pie de Palo
+  const gSalto = !despues && t > 46 ? Math.abs(Math.sin(t * Math.PI * 2.6)) * 34 : 0;
   const ojo = ojoDe(palo, 1);
 
   return (
     <>
-      <Hoja dibujo={dibujo} luz={luz} zoom={zoom} centro={centro} sacudir={sacudir}>
+      <Hoja dibujo={dibujo} luz={luz} zoom={primerPlano ? corte[2] : zoom} centro={primerPlano ? corte[1]! : centro} aPantalla={primerPlano ? [960, 540] : undefined} sacudir={sacudir}>
         <g transform={`translate(0 ${-camY})`}>
           {/* suelo */}
+          <Papeleria />
+          <DibujitosMargen t={t} vida={tw(t, [44, 46], [0, 1])} salta={despues ? 1 : tw(t, [47, 49], [0, 1])} />
           <Suelo />
+          {!despues && <Taza x={900} y={SUELO} t={t} s={0.9} />}
+          <Gusanito x={1520} t={t} asoma={despues ? tw(p, [0.1, 0.6], [0, 1], easeOutBack) : 0} baila={despues ? Math.sin(t * 8) : 0} />
           <Arbolito />
           <Sol color={despues ? 1 : 0} t={t} />
           {/* manchas de lágrimas (tinta corrida) */}
@@ -131,6 +147,9 @@ export const E5: React.FC<{ t: number; dibujo: number }> = ({ t, dibujo }) => {
             });
             return <Trazo key={k} d={abierta(pts)} c={LAPICES[COLORES[k + 1]]} w={6} op={tw(p, [0.3, 0.8], [0, 0.8])} />;
           })}
+          <Garabatito x={despues ? palo.x - 40 : 760} y={despues ? SUELO + vuelo + 70 : SUELO} t={t} s={1.6} cara={despues ? (p < 1 ? "asombro" : "feliz") : "feliz"}
+            salto={gSalto} mira={despues ? 0.3 : 0.6} rot={despues ? Math.sin(t * 5) * 15 : 0} />
+          {despues && <Trazo d={`M${palo.x - 40} ${SUELO + vuelo + 40} L${palo.x - 20} ${SUELO + vuelo - 5}`} w={4} />}
           <Palito {...palo} semilla={1} />
           <Palito {...rayita} rayita semilla={2} enMano={!despues && t < T.mas1 ? <LapizMano rot={-130} /> : undefined} />
           {/* las manos tomadas */}

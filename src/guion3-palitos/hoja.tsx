@@ -63,7 +63,9 @@ export const Hoja: React.FC<{
   dibujo: number; luz?: number; zoom?: number; centro?: P2; sacudir?: number; children: React.ReactNode;
   /** color de la mesa (se ve al alejar la cámara) y capa encima de la hoja, en coordenadas de pantalla */
   mesa?: string; encima?: React.ReactNode;
-}> = ({ dibujo, luz = 1, zoom = 1, centro = [960, 540], sacudir = 0, children, mesa = "#6E5A44", encima }) => {
+  /** dónde queda `centro` en la pantalla (por defecto, en el mismo lugar). Para centrar un primer plano: [960, 540] */
+  aPantalla?: P2;
+}> = ({ dibujo, luz = 1, zoom = 1, centro = [960, 540], sacudir = 0, children, mesa = "#6E5A44", encima, aPantalla }) => {
   const dx = (azar(dibujo * 3.1) - 0.5) * 6 + (azar(dibujo * 7.7) - 0.5) * sacudir;
   const dy = (azar(dibujo * 5.3) - 0.5) * 6 + (azar(dibujo * 9.1) - 0.5) * sacudir;
   const rot = (azar(dibujo * 2.3) - 0.5) * 0.6;
@@ -72,7 +74,7 @@ export const Hoja: React.FC<{
     <AbsoluteFill style={{ background: mesa, filter: `brightness(${expo})` }}>
       <svg viewBox="0 0 1920 1080" style={{ width: "100%", height: "100%" }}>
         <Defs dibujo={dibujo} />
-        <g transform={`translate(${centro[0] + dx} ${centro[1] + dy}) rotate(${rot}) scale(${zoom * 1.02}) translate(${-centro[0]} ${-centro[1]})`}>
+        <g transform={`translate(${(aPantalla ?? centro)[0] + dx} ${(aPantalla ?? centro)[1] + dy}) rotate(${rot}) scale(${zoom * 1.02}) translate(${-centro[0]} ${-centro[1]})`}>
           <rect x={-60} y={-60} width={2040} height={1200} fill={PAPEL} />
           <rect x={-60} y={-60} width={2040} height={1200} filter="url(#fibras3)" opacity={0.18} style={{ mixBlendMode: "multiply" }} />
           <g filter="url(#hervir3)">{children}</g>
