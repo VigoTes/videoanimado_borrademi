@@ -33,9 +33,11 @@ export const Mochi: React.FC<{
   f: number; x: number; y: number; s?: number; sx?: number; sy?: number; rot?: number;
   animo: number; boca: BocaRuda; sat?: number; bri?: number; brazoDer?: P2; brazoIzq?: P2; mira?: P2;
   bufanda?: boolean; rubor?: number; feliz?: boolean; sentado?: boolean; cabeza?: number; lagrimas?: boolean;
+  /** 0..1: la cola se enrosca hacia la derecha (abraza a Lumi) */
+  colaAbrazo?: number;
 }> = ({
   f, x, y, s = 1, sx = 1, sy = 1, rot = 0, animo, boca, sat = 1, bri = 1, brazoDer = [60, -40], brazoIzq = [-58, -30], mira = [0.4, 0],
-  bufanda = true, rubor = 0, feliz = false, sentado = false, cabeza = 0, lagrimas = false,
+  bufanda = true, rubor = 0, feliz = false, sentado = false, cabeza = 0, lagrimas = false, colaAbrazo = 0,
 }) => {
   const resp = respirar(f);
   const ojos = parpadeo(f, 5);
@@ -43,6 +45,10 @@ export const Mochi: React.FC<{
   const ang = -46 + 40 * animo + bamboleo;
   const c = lerp(COLA_TRISTE, COLA_FELIZ, animo);
   c[6] += Math.sin(f / 10) * 12 * animo;
+  if (colaAbrazo > 0) {
+    const ab = [30, -10, 90, 10, 170, -10, 200, -60 + Math.sin(f / 9) * 6];
+    for (let i = 2; i < 8; i++) c[i] = c[i] + (ab[i] - c[i]) * colaAbrazo;
+  }
   const cola = abierta([[c[0], c[1]], [c[2], c[3]], [c[4], c[5]], [c[6], c[7]]]);
   const tristeza = Math.max(0, Math.min(1, (0.7 - animo) / 0.5));
   const puntas = Math.sin((f - 8) / 6) * 8;

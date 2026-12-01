@@ -5,6 +5,7 @@ import { TINTA as T } from "./colores";
 import { Frasco } from "./Frasco";
 import { Lumi } from "./Lumi";
 import { Mochi } from "./Mochi";
+import { Buho, Luciernagas } from "./extras";
 
 /**
  * Guion 2 v2 (estética rudimentaria, sin letra): el frasco de lágrimas se abre
@@ -90,6 +91,11 @@ export const Guion2LagrimasV2: React.FC = () => {
               <stop offset="1" stopColor={c as string} stopOpacity={0} />
             </radialGradient>
           ))}
+          <radialGradient id="glowLuciernaga">
+            <stop offset="0" stopColor="#E9FF8A" stopOpacity={0.9} />
+            <stop offset="0.4" stopColor="#C6FF6A" stopOpacity={0.3} />
+            <stop offset="1" stopColor="#C6FF6A" stopOpacity={0} />
+          </radialGradient>
         </defs>
 
         <g filter="url(#hervir)">
@@ -178,6 +184,8 @@ export const Guion2LagrimasV2: React.FC = () => {
                 <Mancha d={blob(62, -205, 74, 64, 901, 0.1)} fill="#2C6A5E" tinta={T} />
                 <Mancha d={blob(0, -265, 84, 70, 902, 0.1)} fill="#2C6A5E" tinta={T} />
               </g>
+              <Buho t={49.15 + f / 30} estado={antes || f < LA + 30 ? "despierto" : "baila"} mira={antes ? [0.8, 0.5] : [0.5, -0.8]} />
+              <Luciernagas t={49.15 + f / 30} n={10} centro={FRASCO} radio={antes ? 140 : 300} modo={antes ? "espiral" : "estalla"} p={antes ? 0.7 : tw(f, [LA, LA + 80], [0, 1], easeOut)} semilla={2} />
               <path d="M-800 1500 L-800 900 Q 300 760 980 785 Q 1600 800 2700 930 L2700 1500Z" fill="#2C4E6E" stroke={T} strokeWidth={6} />
               {Array.from({ length: 30 }).map((_, i) => {
                 const x = azar(i + 950) * 2000 - 40, y = 860 + azar(i + 960) * 200;

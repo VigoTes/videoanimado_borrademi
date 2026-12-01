@@ -24,6 +24,11 @@ export const DefsG2: React.FC = () => (
         <stop offset="1" stopColor={c as string} stopOpacity={0} />
       </radialGradient>
     ))}
+    <radialGradient id="glowLuciernaga">
+      <stop offset="0" stopColor="#E9FF8A" stopOpacity={0.9} />
+      <stop offset="0.4" stopColor="#C6FF6A" stopOpacity={0.3} />
+      <stop offset="1" stopColor="#C6FF6A" stopOpacity={0} />
+    </radialGradient>
   </>
 );
 
@@ -63,10 +68,10 @@ export const Fugaz: React.FC<{ p: number; x0: number; y0: number; dir?: number }
 };
 
 /** Colina y árbol (como en la escena 5). */
-export const Colina: React.FC<{ t: number; luz?: number }> = ({ luz = 0 }) => (
+export const Colina: React.FC<{ t: number; luz?: number; mece?: number }> = ({ luz = 0, mece = 0 }) => (
   <g style={{ filter: `brightness(${0.8 + 0.35 * luz})` }}>
     <path d="M-800 1500 L-800 760 Q -100 640 400 720 Q 900 690 1300 740 Q 1900 660 2700 760 L2700 1500Z" fill="#26365F" stroke={T} strokeWidth={6} />
-    <g transform="translate(560 770)">
+    <g transform={`translate(560 770) rotate(${mece})`}>
       <Mancha d="M-18 4 Q-12 -90 -30 -150 L28 -150 Q12 -90 20 4Z" fill="#4A3352" tinta={T} />
       <Mancha d={blob(-60, -195, 72, 62, 900, 0.1)} fill="#2C6A5E" tinta={T} />
       <Mancha d={blob(62, -205, 74, 64, 901, 0.1)} fill="#2C6A5E" tinta={T} />
@@ -81,14 +86,15 @@ export const Colina: React.FC<{ t: number; luz?: number }> = ({ luz = 0 }) => (
 );
 
 /** Luna redonda (apagada → encendida), como en la escena 5. */
-export const LunaRedonda: React.FC<{ x: number; y: number; luz: number; ojos?: number; s?: number }> = ({ x, y, luz, ojos = 0.1, s = 1 }) => (
+export const LunaRedonda: React.FC<{ x: number; y: number; luz: number; ojos?: number; s?: number; guino?: boolean; mira?: P2 }> = ({ x, y, luz, ojos = 0.1, s = 1, guino = false, mira = [-0.7, 0.6] }) => (
   <g transform={`translate(${x} ${y}) scale(${s})`}>
     <circle r={330 * luz} fill="url(#glowLunaV2)" />
     <Mancha d={blob(0, 0, 88, 86, 700, 0.05, 11)} fill={mezclar("#7F8199", "#FFEFA0", luz)} tinta={T} />
     <path d={blob(32, 34, 14, 11, 701, 0.2, 7)} fill={mezclar("#6E7088", "#EBD47E", luz)} />
     <path d={blob(-44, -36, 9, 8, 702, 0.2, 7)} fill={mezclar("#6E7088", "#EBD47E", luz)} />
-    <OjoSalton x={-26} y={-8} r={16} semilla={711} tinta={T} abierto={ojos} mira={[-0.7, 0.6]} />
-    <OjoSalton x={24} y={-6} r={14} semilla={712} tinta={T} abierto={ojos} mira={[-0.7, 0.6]} />
+    <OjoSalton x={-26} y={-8} r={16} semilla={711} tinta={T} abierto={ojos} mira={mira} />
+    {guino ? <path d={abierta([[12, -6], [24, -14], [36, -6]])} fill="none" stroke={T} strokeWidth={5} strokeLinecap="round" />
+      : <OjoSalton x={24} y={-6} r={14} semilla={712} tinta={T} abierto={ojos} mira={mira} />}
     <path d={luz > 0.5 ? abierta([[-14, 26], [0, 34], [16, 24]]) : abierta([[-10, 28], [10, 28]])} fill="none" stroke={T} strokeWidth={5} strokeLinecap="round" />
   </g>
 );
@@ -97,8 +103,8 @@ export const LunaRedonda: React.FC<{ x: number; y: number; luz: number; ojos?: n
  * Luna creciente con forma de cuenco (columpio). Origen en el centro del círculo exterior.
  * Los personajes se paran en el fondo interior del cuenco: y = +0.5 R.
  */
-export const LunaCreciente: React.FC<{ id: string; x: number; y: number; R?: number; rot?: number; feliz?: boolean; children?: React.ReactNode }> = ({
-  id, x, y, R = 330, rot = 0, feliz = true, children,
+export const LunaCreciente: React.FC<{ id: string; x: number; y: number; R?: number; rot?: number; feliz?: boolean; risa?: number; children?: React.ReactNode }> = ({
+  id, x, y, R = 330, rot = 0, feliz = true, risa = 0, children,
 }) => {
   const oy = -R * 0.35, r2 = R * 0.85;
   return (
@@ -120,7 +126,9 @@ export const LunaCreciente: React.FC<{ id: string; x: number; y: number; R?: num
           <g stroke={T} strokeWidth={6} fill="none" strokeLinecap="round">
             <path d={abierta([[-50, -4], [-38, -14], [-26, -4]])} />
             <path d={abierta([[26, -4], [38, -14], [50, -4]])} />
-            <path d={abierta([[-14, 10], [0, 20], [14, 10]])} />
+            {risa > 0.3
+              ? <path d={blob(0, 14, 16, 12 * risa, 735, 0.1, 7)} fill="#5A1F33" />
+              : <path d={abierta([[-14, 10], [0, 20], [14, 10]])} />}
           </g>
         ) : (
           <g stroke={T} strokeWidth={6} fill="none" strokeLinecap="round">
