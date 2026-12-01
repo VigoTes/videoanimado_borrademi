@@ -29,7 +29,7 @@ Los guiones recomiendan Python + pycairo, pero **se decidió usar Remotion** (Re
 ## Estructura
 
 - `src/Root.tsx`: registra las composiciones (id, duración, fps 30, 1920×1080).
-- `src/comun/`: piezas compartidas: `anim.ts` (easing easeInOutCubic/easeOutBack, `tw`, `azar`, `respirar`, `parpadeo`), `cara.tsx` (ojos con 2 brillos, bocas, mejillas, brazos, formas sombreadas), `Letra.tsx` (letra en pantalla con Fredoka), `formas.tsx` (destellos, corazones).
+- `src/comun/`: piezas compartidas: `anim.ts` (easing easeInOutCubic/easeOutBack, `tw`, `azar`, `respirar`, `parpadeo`), `cara.tsx` (ojos con 2 brillos, bocas, mejillas, brazos, formas sombreadas), `Letra.tsx` (letra en pantalla, solo v1), `formas.tsx` (destellos, corazones), `rudo.tsx` (estilo rudimentario v2).
 - `src/guion1-nubecita/`: personajes (Copito, Pío, Nube) y escenas del guion 1.
 - `src/guion2-estrellas/`: personajes (Mochi, Lumi, Frasco) y escenas del guion 2.
 - `public/audio/`: aquí va la canción (`borra-de-mi.mp3`). Se usa con `<Audio src={staticFile("audio/borra-de-mi.mp3")} />`.
@@ -42,7 +42,23 @@ Los guiones recomiendan Python + pycairo, pero **se decidió usar Remotion** (Re
 - `npx remotion still src/index.ts <IdComposicion> out/x.png --frame=N`: exporta un frame suelto (útil para revisar).
 - `npm run typecheck`
 
+## Dirección estética (v2, la vigente)
+
+El usuario pidió algo **menos infantil, más rudimentario y sin la letra en pantalla**. Su referencia es la estética 2D de **Ben Levin** (por ejemplo "Sungazer – DRUNK", "Our Place"): no hay que copiarla, pero sí que "se vea animado". Se traduce así:
+- Trazo a mano que hierve (filtro `hervir`: turbulencia y desplazamiento, cambia cada 3 frames).
+- Animación en 2s (`escalonar(frame, 2)`).
+- Formas irregulares (`blob`, `nubePath`, `cerrada`/`abierta` en `src/comun/rudo.tsx`) con contorno casi negro.
+- Ojos saltones (`OjoSalton`, con párpado inclinado para la tristeza) y brazos y piernas de palito.
+- Sin mejillas kawaii.
+- Grano y textura de papel (`TexturaPapel`).
+
+Las v1 (estilo kawaii sticker) se conservan solo para comparar.
+
+## Forma de trabajo
+
+- Para validar la estética, entrega **fotos** (stills y hojas de contacto en `out/`), no videos. Renderiza MP4 solo si el usuario lo pide o si hay que validar el movimiento o la sincronía.
+
 ## Estado actual
 
-- Hay pruebas de una sola escena por guion: la **Escena 5 ("¡LÁGRIMAS!", subidón épico)**, con un poco del crescendo previo. Composiciones `Guion1-Lagrimas` y `Guion2-Lagrimas`. Todavía sin audio: el "LÁ" está fijado en el frame 96 (3.2 s).
+- Hay pruebas de una sola escena por guion: la **Escena 5 ("¡LÁGRIMAS!", subidón épico)**, con un poco del crescendo previo. Composiciones: v1 `Guion1-Lagrimas` y `Guion2-Lagrimas`; v2 `Guion1-Lagrimas-v2` y `Guion2-Lagrimas-v2` (en `src/guion*/v2/`). Todavía sin audio: el "LÁ" está fijado en el frame 96 (3.2 s).
 - Pendiente: el audio real, las marcas de tiempo (la tabla de los guiones está vacía y hay que proponerlas y confirmarlas con el usuario), que el usuario elija la idea, y el resto de las escenas.
